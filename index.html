@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>段位道場プレイヤー v1.2.1</title>
+<title>段位道場プレイヤー v1.2.2</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a2623">
 <meta name="mobile-web-app-capable" content="yes">
@@ -67,14 +67,14 @@ body.dm.pl canvas{flex:1 1 0;min-height:0;width:100%;height:auto;object-fit:cont
 body.dm.pl #exl{font-size:11px;margin-top:4px;max-height:26dvh;overflow:auto}
 body.dm.pl .er{margin:1px 0}body.dm.pl .es{margin:3px 0 1px}
 body.dm.pl #stop{margin-top:4px;padding:4px 12px}
-#gwrap{position:relative;padding-top:16px}#gm{position:absolute;left:0;right:0;top:0;height:16px}#gm span{position:absolute;transform:translateX(-50%);font-size:11px;line-height:16px;white-space:nowrap;font-weight:700}
+#gwrap{position:relative;padding-top:16px}#gfail{display:none;position:absolute;left:0;right:0;bottom:0;height:14px;line-height:14px;text-align:center;color:#e00;font-weight:700;font-size:13px;text-shadow:0 0 3px #fff,0 0 3px #fff;pointer-events:none}#gm{position:absolute;left:0;right:0;top:0;height:16px}#gm span{position:absolute;transform:translateX(-50%);font-size:11px;line-height:16px;white-space:nowrap;font-weight:700}
 .verdict.rb{display:inline-block;background:linear-gradient(90deg,#ff3b3b,#ffa500,#e8e800,#2ecc40,#2aa5ff,#8a5cff,#ff3bb5);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
 .verdict{font-size:34px;font-weight:700;margin:4px 0 10px}
 </style>
 </head>
 <body>
 <main>
-<h1>段位道場プレイヤー <small class="mut">v1.2.1</small></h1>
+<h1>段位道場プレイヤー <small class="mut">v1.2.2</small></h1>
 
 <section id="menu" class="card">
   <label class="btn">ZIPを選ぶ<input id="zip" type="file" accept=".zip" hidden></label>
@@ -104,7 +104,7 @@ body.dm.pl #stop{margin-top:4px;padding:4px 12px}
 </section>
 
 <section id="play" hidden>
-  <div id="gwrap"><div id="gm"></div><div class="gw" aria-label="魂ゲージ"><div id="gf"></div></div></div>
+  <div id="gwrap"><div id="gm"></div><div id="gfail">達成失敗</div><div class="gw" aria-label="魂ゲージ"><div id="gf"></div></div></div>
   <div id="hl"></div>
   <canvas id="cv" width="1000" height="560"></canvas>
   
@@ -327,7 +327,7 @@ $('#go').onclick=async()=>{
     songs.push(g);
   }
   $('#go').disabled=false;msg(warn.join(' / '));
-  G={auto:$('#au').checked,ar:Math.max(1,+$('#ar').value||60),acc:Math.min(100,Math.max(0,isNaN(parseFloat($('#aa').value))?100:parseFloat($('#aa').value))),one:$('#one').checked,sim:$('#sim').checked,songs,N:Math.max(N,1),u:100/Math.max(N,1),gauge:0,dg:0,done:0,sg:0,T:nst(),combo:0,phase:'',si:0};
+  G={auto:$('#au').checked,ar:Math.max(1,+$('#ar').value||60),acc:Math.min(100,Math.max(0,isNaN(parseFloat($('#aa').value))?100:parseFloat($('#aa').value))),one:$('#one').checked,sim:$('#sim').checked,songs,N:Math.max(N,1),u:100/Math.max(N,1),gauge:0,dg:0,done:0,sg:0,fx:[],fail:false,T:nst(),combo:0,phase:'',si:0};
   G.phase='ready';$('#menu').hidden=true;$('#res').hidden=true;$('#play').hidden=false;document.body.classList.add('pl');readyLoop();
 };
 function begin(i){
@@ -363,8 +363,8 @@ function hit(c,ts,code,at){
   }
   if(!best||bd>J.b)return;
   best.done=1;
-  if(bd<=J.p){add('jp',1);G.combo++;gain(G.u);add('s',1000);fb={s:'良',c:'#ffd24a',t:performance.now()}}
-  else if(bd<=J.g){add('jg',1);G.combo++;gain(G.u/2);add('s',500);fb={s:'可',c:'#ffffff',t:performance.now()}}
+  if(bd<=J.p){add('jp',1);G.combo++;gain(G.u);add('s',1000);fb={s:'良',c:'#ffd24a',t:performance.now()};G.fx.push({s:'良',t:performance.now()})}
+  else if(bd<=J.g){add('jg',1);G.combo++;gain(G.u/2);add('s',500);fb={s:'可',c:'#ffffff',t:performance.now()};G.fx.push({s:'可',t:performance.now()})}
   else bad();
   clampG();cmb();if(best.big&&bd<=J.g){const pts=bd<=J.p?1000:500;if(G.auto||G.one)add('s',pts);else if(G.sim)G.lb={col:best.col,code,time:performance.now(),pts}}
 }
@@ -415,7 +415,7 @@ function loop(){
   G.raf=requestAnimationFrame(loop);
 }
 function fin(){
-  const g=G.g;g.st.g=Math.min(100,+G.sg.toFixed(1));G.done+=Math.min(100,G.sg);try{g.src&&g.src.stop()}catch(e){}
+  const g=G.g;g.st.g=Math.min(100,+G.sg.toFixed(1));G.done+=Math.min(100,G.sg);for(const r of evalEx(g.meta.exams,g.st))if(!r.ok)G.fail=true;try{g.src&&g.src.stop()}catch(e){}
   if(G.si+1<G.songs.length){
     G.phase='gap';x.fillStyle='#2a2623';x.fillRect(0,0,1000,cv.height);x.fillStyle='#fff';x.font='bold 40px sans-serif';x.textAlign='center';
     x.fillText('次の曲へ',500,160);G.to=setTimeout(()=>begin(G.si+1),1800);
@@ -427,9 +427,28 @@ function quit(){
   $('#play').hidden=true;$('#res').hidden=true;$('#menu').hidden=false;document.body.classList.remove('pl');if(document.fullscreenElement)document.exitFullscreen();
 }
 function evalEx(list,st){return list.map(e=>{const v=e.t=='g'?st.g:st[e.t]||0;const lt=e.sc=='l';return{e,v,ok:lt?v<e.red:v>=e.red,gold:lt?v<e.gold:v>=e.gold}})}
+function remOf(g,t){let n=0,b=0,hm=0;for(const q of g.notes){if(q.done)continue;if(q.roll||q.need){if(q.et<t)continue;if(q.roll)hm=Infinity;else hm+=q.need-q.h;continue}n++;if(q.big)b++}return{n,b,hm}}
+function futOf(s){if(!s.fut){let b=0,hm=0;for(const q of s.notes){if(q.roll)hm=Infinity;else if(q.need)hm+=q.need;else if(q.big)b++}s.fut={n:s.n,b,hm,u:100/Math.max(s.n,1)*100/85}}return s.fut}
+function lost(){
+  const g=G.g,t=AC.currentTime-g.t0,c=remOf(g,t),L=G.songs.length;
+  let fn=0,fB=0,fh=0,fg=0;
+  for(let i=G.si+1;i<L;i++){const f=futOf(G.songs[i]);fn+=f.n;fB+=f.b;fh+=f.hm;fg+=f.n*f.u}
+  const bad=(e,v,n,b,h,gm,cm)=>{
+    if(e.sc=='l')return v>=e.red;
+    if(e.t=='jp')return v+n<e.red;
+    if(e.t=='s')return h!==Infinity&&v+n*1000+b*1000+h*100<e.red;
+    if(e.t=='r')return h!==Infinity&&v+h<e.red;
+    if(e.t=='c')return Math.max(v,cm+n)<e.red;
+    if(e.t=='g')return gm<e.red;
+    return false};
+  for(const r of evalEx(dan.exams,G.T))if(bad(r.e,r.v,c.n+fn,c.b+fB,c.h+fh,Math.min(100,G.dg+(c.n*G.u+fg)*.95/L),G.combo))return true;
+  for(const r of evalEx(g.meta.exams,g.st))if(bad(r.e,r.v,c.n,c.b,c.h,Math.min(100,G.sg+c.n*G.u),G.combo))return true;
+  return false;
+}
 function hud(){
   const g=G.g,T=G.T;T.g=+G.gauge.toFixed(1);g.st.g=Math.min(100,+G.sg.toFixed(1));
   $('#gf').style.width=G.gauge+'%';
+  if(!G.fail&&lost())G.fail=true;$('#gfail').style.display=G.fail?'block':'none';
   const gm=dan.exams.filter(q=>q.t=='g').map(q=>[[q.red,'var(--fg)'],[q.gold,'var(--gd)']].filter((a,i)=>i==0||q.gold!=q.red).map(([v,c])=>`<span style="left:${Math.min(100,v)}%;color:${c}">▼${v}%</span>`).join('')).join('');
   if(gm!=lastGm){$('#gm').innerHTML=gm;lastGm=gm}
   const ge=evalEx(dan.exams,T).find(r=>r.e.t=='g');$('#gf').style.background=ge?(ge.gold?'#f2c230':ge.ok?'#2fae66':''):'';
@@ -522,14 +541,16 @@ function draw(t){
     if(X<-40||X>W+40)continue;
     x.globalAlpha=n.miss?.35:1;dot(X,y,n.big?31:22,n.col?'#38a6e0':'#e8432f');x.globalAlpha=1;
   }
-  if(fb&&(fb.s=='良'||fb.s=='可')){const ea=(performance.now()-fb.t)/350;if(ea<1){x.save();x.globalAlpha=1-ea;x.lineCap='round';x.lineWidth=5;
-    const nn=fb.s=='良'?28:14;for(let i=0;i<nn;i++){const an=i*2*Math.PI/nn,r0=34+ea*12,r1=r0+14*(1-ea*.5);x.strokeStyle=fb.s=='良'?'#ffd91a':'#ffffff';x.beginPath();x.moveTo(jx+Math.cos(an)*r0,y+Math.sin(an)*r0);x.lineTo(jx+Math.cos(an)*r1,y+Math.sin(an)*r1);x.stroke()}
-    x.restore()}}
+  if(G.fx&&G.fx.length){const nw=performance.now();G.fx=G.fx.filter(q=>nw-q.t<350);
+    for(const q of G.fx){const ea=(nw-q.t)/350;x.save();x.globalAlpha=1-ea;x.lineCap='round';x.lineWidth=5;x.strokeStyle=q.s=='良'?'#ffd91a':'#ffffff';
+      const nn=q.s=='良'?28:14;for(let i=0;i<nn;i++){const an=i*2*Math.PI/nn,r0=34+ea*12,r1=r0+14*(1-ea*.5);x.beginPath();x.moveTo(jx+Math.cos(an)*r0,y+Math.sin(an)*r0);x.lineTo(jx+Math.cos(an)*r1,y+Math.sin(an)*r1);x.stroke()}
+      x.restore()}}
   if(fb&&performance.now()-fb.t<450){x.fillStyle=fb.c;x.font='bold 34px sans-serif';x.textAlign='center';x.fillText(fb.s,jx,y-62)}
   condPanel();
   if(document.fullscreenElement===cv){drawBack();const ge=evalEx(dan.exams,G.T).find(r=>r.e.t=='g');x.fillStyle='rgba(255,255,255,.2)';x.fillRect(24,46,W-48,14);x.fillStyle=ge&&ge.gold?'#f2c230':ge&&ge.ok?'#2fae66':'#ef6a55';x.fillRect(24,46,(W-48)*G.gauge/100,14);
     for(const q of dan.exams.filter(z=>z.t=='g'))for(const [v,c] of [[q.red,'#ffffff'],[q.gold,'#f2c230']]){if(c=='#f2c230'&&q.gold==q.red)continue;const kx=24+(W-48)*Math.min(100,v)/100,rt=kx>900;x.fillStyle=c;x.beginPath();x.moveTo(kx-8,32);x.lineTo(kx+8,32);x.lineTo(kx,44);x.closePath();x.fill();x.font='bold 14px sans-serif';x.textAlign=rt?'right':'left';x.fillText(v+'%',rt?kx-11:kx+11,43)}
-    x.fillStyle='#fff';x.font='bold 18px sans-serif';x.textAlign='left';x.fillText('段位ゲージ '+G.gauge.toFixed(1)+'%  曲 '+(G.si+1)+'/'+G.songs.length,24,20)}
+    x.fillStyle='#fff';x.font='bold 18px sans-serif';x.textAlign='left';x.fillText('段位ゲージ '+G.gauge.toFixed(1)+'%  曲 '+(G.si+1)+'/'+G.songs.length,24,20);
+    if(G.fail){x.font='bold 20px sans-serif';x.textAlign='center';x.lineWidth=4;x.strokeStyle='#fff';x.fillStyle='#e00';x.strokeText('達成失敗',W/2,59);x.fillText('達成失敗',W/2,59)}}
   if(dm){const H=cv.height;x.beginPath();x.ellipse(W/2,H,190*DW,190,0,Math.PI,2*Math.PI);x.closePath();x.fillStyle='rgba(60,60,60,.28)';x.fill();x.strokeStyle='rgba(0,0,0,.5)';x.lineWidth=4;x.stroke();x.strokeStyle='rgba(0,0,0,.22)';x.lineWidth=3;x.beginPath();x.moveTo(W/2,H-190);x.lineTo(W/2,H);x.stroke();}
   const C=G.T;x.font='bold 24px sans-serif';x.textAlign='left';x.fillStyle='#ffd24a';x.fillText('良 '+C.jp,24,260);x.fillStyle='#fff';x.fillText('可 '+C.jg,164,260);x.fillStyle='#8aa4ff';x.fillText('不可 '+C.jb,304,260);
   if(t<0){x.fillStyle='#fff';x.font='bold 30px sans-serif';x.textAlign='center';x.fillText(Math.ceil(-t),500,60)}
