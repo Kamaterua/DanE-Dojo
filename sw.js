@@ -1,4 +1,4 @@
-const V='dan-dojo-v1.2.2';
+const V='dan-dojo-v1.2.2-r3';
 const FILES=['./index.html','./jszip.min.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-512-maskable.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(V).then(c=>Promise.all(FILES.map(u=>fetch(new Request(u,{cache:'reload'})).then(r=>{if(r.ok)return c.put(u,r)})))).then(()=>self.skipWaiting()));
